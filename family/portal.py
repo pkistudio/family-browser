@@ -29,9 +29,9 @@ def card(p, data):
         <h2><a href="{p.app}">{escape(p.name)} {icon('arrow')}</a></h2>
         <p>{escape(p.description)}</p>
         <div class="channels">
-          <a href="{p.app}" aria-label="{escape(p.name)} を開く">{badge(checks['pages'])}Pages</a>
-          <a href="{p.web}/releases/tag/{tag}">{badge(checks['release'])}Release <code>{tag}</code></a>
-          <a href="https://www.npmjs.com/package/{p.package}/v/{latest}">{badge(checks['npm'])}npm <code>{latest}</code></a>
+          <a href="{p.app}">{badge(checks['pages'])}Pages<span class="sr"> で {escape(p.name)} を開く</span></a>
+          <a href="{p.web}/releases/tag/{tag}">{badge(checks['release'])}Release <code>{tag}</code><span class="sr"> {escape(p.name)}</span></a>
+          <a href="https://www.npmjs.com/package/{p.package}/v/{latest}">{badge(checks['npm'])}npm <code>{latest}</code><span class="sr"> {escape(p.name)}</span></a>
         </div>
         <div class="version"><a href="{p.web}">{p.repo}</a><span>main <code>v{current}</code></span></div>
       </article>"""
