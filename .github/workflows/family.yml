@@ -1,0 +1,177 @@
+name: Family
+run-name: Family · ${{ inputs.operation || (github.event_name == 'pull_request' && 'rehearse' || 'verify') }} · ${{ inputs.products || 'all' }}
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: 操作（release は Issue・PR・マージ・Pages・GitHub Release・npm 公開を実行）
+        type: choice
+        options: [verify, build, test, rehearse, access, release]
+        default: verify
+        required: true
+      products:
+        description: 対象（all または 01,06 などの昇順の製品番号）
+        type: string
+        default: all
+        required: true
+      bump:
+        description: rehearse / release の版の上げ方
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+        required: true
+      confirmation:
+        description: release のみ「RELEASE all patch」の形式で対象と増分を指定
+        type: string
+        required: false
+permissions:
+  contents: read
+
+concurrency:
+  group: family-${{ inputs.operation == 'release' && 'publish' || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Check hub and pin product commits
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      plan: ${{ steps.plan.outputs.plan }}
+      repos: ${{ steps.plan.outputs.repos }}
+      mode: ${{ steps.plan.outputs.mode }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests -v
+      - name: Resolve targets and validate release approval
+        id: plan
+        env:
+          MODE: ${{ inputs.operation || (github.event_name == 'pull_request' && 'rehearse' || 'verify') }}
+          PRODUCTS: ${{ inputs.products || 'all' }}
+          BUMP: ${{ inputs.bump || 'patch' }}
+          CONFIRM: ${{ inputs.confirmation }}
+        run: |
+          python3 -m family plan --mode "$MODE" --products "$PRODUCTS" --bump "$BUMP" --confirm "$CONFIRM"
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo '### Product revisions' >> "$GITHUB_STEP_SUMMARY"
+          sed 's/^/    /' out/plan.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate live portal inputs on pull requests
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m family portal
+      - name: Preserve the plan
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: family-plan
+          path: out/plan.json
+          if-no-files-found: error
+          retention-days: 14
+
+  products:
+    name: ${{ matrix.id }} · ${{ matrix.repo }}
+    needs: plan
+    if: needs.plan.outputs.mode != 'access'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Run isolated product checks
+        env:
+          MODE: ${{ needs.plan.outputs.mode == 'release' && 'rehearse' || needs.plan.outputs.mode }}
+          PRODUCT: ${{ matrix.id }}
+          BASE: ${{ matrix.base }}
+          EXPECTED_DIFF: ${{ matrix.diff }}
+          BUMP: ${{ inputs.bump || 'patch' }}
+        run: |
+          flags=(--remote --products "$PRODUCT" --sha "$BASE" --browser full)
+          if [[ "$MODE" == rehearse ]]; then flags+=(--bump "$BUMP"); fi
+          python3 -m family "$MODE" "${flags[@]}"
+      - name: Save website and verified npm tarball
+        if: needs.plan.outputs.mode != 'test'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ${{ matrix.id }}-${{ matrix.repo }}-${{ needs.plan.outputs.mode }}
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+
+  controller:
+    name: Confirm cross-repository access or publish
+    needs: [plan, products]
+    if: >-
+      !cancelled() && github.repository == 'pkistudio/family-browser' &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      needs.plan.result == 'success' &&
+      ((inputs.operation == 'access' && needs.products.result == 'skipped') ||
+       (inputs.operation == 'release' && needs.products.result == 'success' && github.run_attempt == 1))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    environment: family-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Require the release App
+        env:
+          CLIENT_ID: ${{ vars.FAMILY_APP_CLIENT_ID }}
+        run: |
+          if [[ -z "$CLIENT_ID" ]]; then
+            echo "::error::Configure FAMILY_APP_CLIENT_ID in family-release. See docs/setup.md."
+            exit 1
+          fi
+      - name: Request a short-lived token for the selected products only
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
+        id: token
+        with:
+          client-id: ${{ vars.FAMILY_APP_CLIENT_ID }}
+          owner: pkistudio
+          repositories: ${{ needs.plan.outputs.repos }}
+          permission-actions: read
+          permission-contents: write
+          permission-deployments: read
+          permission-issues: write
+          permission-pull-requests: write
+      - name: Verify access and run the approved operation
+        env:
+          FAMILY_PLAN: ${{ needs.plan.outputs.plan }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          MODE: ${{ inputs.operation }}
+          PRODUCTS: ${{ inputs.products }}
+          BUMP: ${{ inputs.bump }}
+          CONFIRM: ${{ inputs.confirmation }}
+        run: |
+          if [[ "$MODE" == access ]]; then
+            python3 -m family access --products "$PRODUCTS" --bump "$BUMP"
+          else
+            python3 -m family release --products "$PRODUCTS" --bump "$BUMP" --confirm "$CONFIRM"
+          fi
+
+  refresh:
+    name: Refresh family portal
+    needs: controller
+    if: needs.controller.result == 'success' && inputs.operation == 'release'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/portal.yml
