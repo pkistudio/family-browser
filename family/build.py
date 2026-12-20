@@ -38,6 +38,23 @@ def browser_tests(p, root, browser):
             run("npm", "run", "test:browser:offline", "--", "--workers=1", cwd=root)
 
 
+def normalize_package_files(root, entries):
+    """Match hosted GitHub file modes even in Cloud with umask 0077.
+
+    Only touch regular pack inputs in the private disposable checkout.
+    """
+    for entry in entries:
+        relative = Path(entry["path"])
+        require(not relative.is_absolute() and ".." not in relative.parts, "Invalid npm input path")
+        file = root / relative
+        require(file.resolve() == root.resolve() / relative and file.is_file()
+                and file.stat().st_nlink == 1, f"Refusing linked npm input {relative}")
+        mode = file.stat().st_mode & 0o777
+        public = 0o755 if mode & 0o111 else 0o644
+        if mode != public:
+            file.chmod(public)
+
+
 def stage(p, root, result):
     site = root / p.site
     require((site / "index.html").is_file(), f"{p.repo} has no site entry")
@@ -46,11 +63,16 @@ def stage(p, root, result):
     dest = OUT / result["mode"]
     dest.mkdir(parents=True, exist_ok=True)
     artifact = Path(tempfile.mkdtemp(prefix=f"{p.id}-{p.repo}-", dir=dest))
+    [preview] = json.loads(run("npm", "pack", "--dry-run", "--json", "--ignore-scripts",
+                               cwd=root, capture=True))
+    normalize_package_files(root, preview["files"])
     [package] = json.loads(run("npm", "pack", "--json", "--ignore-scripts",
                                "--pack-destination", str(artifact), cwd=root, capture=True))
     name = f"pkistudio-{p.repo}-{result['version']}.tgz"
     require((package["name"], package["version"], package["filename"]) ==
             (p.package, result["version"], name), f"Unexpected tarball for {p.repo}")
+    require([f["path"] for f in package["files"]] == [f["path"] for f in preview["files"]],
+            f"Tarball input list changed for {p.repo}")
     archive = (artifact / name).read_bytes()
     integrity = "sha512-" + base64.b64encode(hashlib.sha512(archive).digest()).decode()
     require(integrity == package["integrity"], f"Tarball integrity mismatch for {p.repo}")

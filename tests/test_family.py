@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
+from family.build import normalize_package_files
 from family.catalog import PRODUCTS, FamilyError, HUB, ROOT, next_version, select
 from family.plan import authorize, validate
 from family.portal import render
@@ -82,6 +83,22 @@ class Controls(unittest.TestCase):
             (path / "link").symlink_to(path / "managedrules")
             with self.assertRaises(FamilyError):
                 local_reader(path)("link/keep")
+
+    def test_normalize_only_pack_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("package.json", "untouched", "bin"):
+                file = root / name
+                file.write_text("x")
+                file.chmod(0o700 if name == "bin" else 0o600)
+            normalize_package_files(root, [{"path": "package.json"}, {"path": "bin"}])
+            self.assertEqual((root / "package.json").stat().st_mode & 0o777, 0o644)
+            self.assertEqual((root / "bin").stat().st_mode & 0o777, 0o755)
+            self.assertEqual((root / "untouched").stat().st_mode & 0o777, 0o600)
+            (root / "link").symlink_to(root / "untouched")
+            for name in ("link", "../outside", str(root / "untouched")):
+                with self.assertRaises(FamilyError):
+                    normalize_package_files(root, [{"path": name}])
 
     def test_no_action_credentials_passed_to_product_process(self):
         with patch.dict(os.environ, {"GH_TOKEN": "test", "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "test",
