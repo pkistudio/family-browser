@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="PKI Studio のブラウザツール 6 製品と、GitHub Pages、GitHub Release、npm の公開状況を一覧で確認できます。">
+  <title>PKI Studio Family Browser</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="family.css">
+</head>
+<body>
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="check" viewBox="0 0 20 20"><path d="m4 10 4 4 8-8"/></symbol>
+    <symbol id="warn" viewBox="0 0 20 20"><path d="M10 4v7m0 4v1"/></symbol>
+    <symbol id="branch" viewBox="0 0 24 24"><circle cx="5" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="5" r="3"/><path d="M5 8v8M19 8v1c0 7-14 0-14 7"/></symbol>
+    <symbol id="01" viewBox="0 0 32 32"><path d="M6 6v18h7M6 15h9"/><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="15" y="12" width="11" height="6" rx="1.5"/><rect x="13" y="21" width="16" height="6" rx="1.5"/></symbol>
+    <symbol id="02" viewBox="0 0 32 32"><path d="M13 25H6q-2 0-2-2V7q0-2 2-2h20q2 0 2 2v8M9 11h12M9 16h4"/><circle cx="22" cy="19" r="5"/><path d="M18 23v6l4-2 4 2v-6"/></symbol>
+    <symbol id="03" viewBox="0 0 32 32"><path d="M14 18a8 8 0 1 1 5 4L12 29H4v-6l4-4h4l1-1z"/><circle cx="23" cy="10" r="1.5"/></symbol>
+    <symbol id="04" viewBox="0 0 32 32"><path d="m16 3 13 7-13 7-13-7zM3 16l13 7 13-7M3 22l13 7 13-7"/></symbol>
+    <symbol id="05" viewBox="0 0 32 32"><path d="M10 4q-4 0-4 4v4q0 4-4 4 4 0 4 4v4q0 4 4 4M22 4q4 0 4 4v4q0 4 4 4-4 0-4 4v4q0 4-4 4m-10-12 3 3 6-7"/></symbol>
+    <symbol id="06" viewBox="0 0 32 32"><path d="M27 10a13 13 0 1 1-5-5m-6 11L28 4M23 15a7 7 0 1 1-6-6"/><circle cx="16" cy="16" r="1.5"/></symbol>
+  </svg>
+  <header>
+    <nav class="wrap" aria-label="メイン">
+      <a class="brand" href="./"><img alt="" src="mark.svg" width="32" height="32">PKI Studio <span>Family Browser</span></a>
+      <a class="source" href="$github">$branch GitHub $arrow</a>
+    </nav>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <div>
+        <h1>ツール一覧</h1>
+        <p>証明書、鍵、ASN.1 データをブラウザで扱えます。入力ファイルは端末内で処理されます。</p>
+      </div>
+      <div class="health">
+        <strong class="$health">$icon $matched / 6 製品で公開版が一致</strong>
+        <time datetime="$iso">確認日時　$checked JST</time>
+      </div>
+    </div>
+    <section class="grid" aria-label="ファミリー製品">$cards</section>
+    <details id="dependencies">
+      <summary>$branch 依存関係 <span>製品間の指定バージョンと npm 最新版</span></summary>
+      <div class="table">
+        <table>
+          <thead><tr><th>製品</th><th>依存先</th><th>用途</th><th>指定版</th><th>npm 最新版</th></tr></thead>
+          <tbody>$rows</tbody>
+        </table>
+      </div>
+      <p>各製品の <code>package.json</code> を参照しています。指定版と最新版が異なる場合も、依存先は自動更新されません。</p>
+    </details>
+    <aside>
+      <p>公開版の一致は、各製品の main と GitHub Pages のデプロイ、Release のタグ、npm の公開記録を照合した結果です。</p>
+      <a href="status.json" download>確認結果を保存（JSON）</a>
+    </aside>
+  </main>
+  <footer class="wrap"><span>PKI Studio Family Browser</span><a href="$github/blob/main/docs/usage.md">運用ガイド $arrow</a></footer>
+</body>
+</html>

@@ -1,0 +1,128 @@
+:root {
+  color-scheme: light;
+  --ink: #162f36;
+  --text: #49616a;
+  --muted: #586e75;
+  --line: #d8e2e2;
+  --accent: #016c64;
+  background: #f5f8f8;
+  color: var(--ink);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif;
+}
+* { box-sizing: border-box; }
+body, h1, h2, p { margin: 0; }
+a { color: inherit; text-decoration: none; }
+a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+a:focus-visible, summary:focus-visible { outline: 3px solid #12867b; outline-offset: 4px; border-radius: 3px; }
+.wrap { width: min(1152px, 91%); margin: auto; }
+.symbols, .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.icon {
+  width: 1.1em; height: 1.1em; fill: none; stroke: currentColor;
+  stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.85; flex: none;
+}
+header { background: white; border-bottom: 1px solid var(--line); }
+nav, .head, .intro, .version, .channels, aside, footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+nav { min-height: 72px; }
+.brand, .source, footer a, h2 a, .channels a, strong, summary {
+  display: inline-flex; align-items: center; gap: 8px;
+}
+.brand { font-size: 20px; font-weight: 720; letter-spacing: -.035em; gap: 11px; }
+.brand span { color: var(--text); font-weight: 500; padding-left: 14px; font-size: 16px; border-left: 1px solid var(--line); letter-spacing: -.015em; }
+.source, footer a { font-size: 14px; font-weight: 600; }
+.source { color: var(--text); }
+.intro { margin: 42px auto 26px; align-items: end; }
+h1 { font-size: clamp(28px, 3vw, 34px); line-height: 1.3; letter-spacing: -.025em; }
+.intro p { font-size: 15px; color: var(--text); margin-top: 9px; }
+.health { text-align: right; white-space: nowrap; }
+.health strong { align-items: center; font-size: 14px; }
+.health time { display: block; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.good { color: #076954; --surface: #d9f4e8; }
+.alert { color: #975211; --surface: #ffedcc; }
+.good .icon, .alert .icon { background: var(--surface); border-radius: 50%; stroke-width: 2.5; padding: 2px; width: 17px; height: 17px; display: block; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 20px; }
+article, details {
+  border: 1px solid var(--line); border-radius: 16px; background: #fff;
+  box-shadow: 0 2px 3px #162f3604, 0 4px 12px #162f3603;
+}
+article { padding: 23px 24px 17px; display: flex; flex-direction: column; }
+article:focus-within, article:hover { border-color: #a3bfbe; }
+.tool-01 { --tint: #e0f5ef; --color: #007566; }
+.tool-02 { --tint: #e8efff; --color: #345fba; }
+.tool-03 { --tint: #f3ebff; --color: #7944bb; }
+.tool-04 { --tint: #fef0df; --color: #ad5815; }
+.tool-05 { --tint: #e1f2fb; --color: #1b6c99; }
+.tool-06 { --tint: #ffeaf0; --color: #b3375b; }
+.symbol { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--color); background: var(--tint); }
+.symbol .icon { width: 27px; height: 27px; stroke-width: 2; }
+code, .number { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: inherit; }
+.number { color: #667e85; letter-spacing: .08em; align-self: start; font-size: 14px; }
+h2 { margin-top: 14px; line-height: 1.3; font-size: 22px; letter-spacing: -.03em; }
+h2 a { gap: 10px; }
+h2 .icon { font-size: 15px; color: var(--muted); stroke-width: 2.2; }
+h2 a:hover, h2 a:hover .icon { color: var(--color); }
+article p { font-size: 14px; margin-top: 8px; color: var(--text); flex: 1; }
+.channels { border-top: 1px solid #e7eded; padding-top: 14px; margin-top: 21px; gap: 4px; flex-wrap: wrap; }
+.channels a { gap: 4px; font-weight: 550; font-size: 13px; }
+.channels code { font-size: 12px; font-weight: 400; }
+.channels .icon { width: 15px; height: 15px; }
+.version { font-size: 12px; color: var(--muted); margin-top: 9px; }
+.version a { text-decoration: underline; text-underline-offset: 2px; text-decoration-color: #a5b7b8; }
+.version code { margin-left: 3px; }
+details { margin-top: 22px; border-radius: 12px; }
+summary { width: 100%; cursor: pointer; font-weight: 650; padding: 16px 22px; gap: 12px; }
+summary .icon { color: var(--accent); }
+summary span { color: var(--muted); font-size: 13px; font-weight: 400; }
+summary::after { content: ""; width: 7px; height: 7px; margin-left: auto; border: solid var(--muted); border-width: 0 1.75px 1.75px 0; transform: rotate(45deg); }
+details[open] summary::after { transform: rotate(225deg); }
+summary::-webkit-details-marker { display: none; }
+.table { overflow-x: auto; padding: 0 18px; }
+table { font-size: 14px; width: 100%; border-collapse: collapse; white-space: nowrap; text-align: left; }
+td, th { border-bottom: 1px solid #e8eeee; padding: 10px 15px; }
+thead { background: #f5f8f8; color: var(--text); }
+details p, aside, footer { font-size: 12px; color: var(--muted); }
+details p { padding: 14px 24px; }
+aside { margin: 16px 0 38px; }
+aside a { color: var(--accent); white-space: nowrap; }
+footer { border-top: 1px solid var(--line); padding: 21px 0; }
+footer a { font-size: 12px; }
+@media (max-width: 1150px) {
+  .grid { gap: 14px; }
+  article { padding: 18px 15px 14px; }
+}
+@media (max-width: 1030px) {
+  .grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .intro { margin: 28px 0 20px; }
+  .intro p { max-width: 36em; }
+}
+@media (max-width: 720px) {
+  .grid { grid-template-columns: 1fr; }
+  .wrap { width: min(92%, 510px); }
+  .intro, aside { align-items: start; flex-direction: column; gap: 12px; }
+  .health { text-align: left; }
+  .health strong { font-size: 13px; }
+  .health time { font-size: 11px; }
+  .brand { font-size: 17px; gap: 8px; }
+  .brand img { width: 27px; height: 27px; }
+  .brand span { padding-left: 8px; font-size: 13px; }
+  nav { min-height: 58px; }
+  .source { font-size: 13px; gap: 3px; }
+  .source .icon:first-child, summary span { display: none; }
+  .head { position: relative; }
+  .symbol { width: 38px; height: 38px; }
+  .symbol .icon { width: 24px; height: 24px; }
+  article { padding: 18px 20px 14px; }
+  h2 { margin: -33px 28px 6px 50px; font-size: 20px; }
+  .channels { margin-top: 16px; }
+  .version { margin-top: 7px; }
+  .number { align-self: center; }
+}
+@media (max-width: 380px) {
+  .source .icon, .number { display: none; }
+  .brand span { font-size: 12px; }
+  article { padding: 16px 13px; }
+  .channels a, .channels code { font-size: 11px; }
+  .channels a { gap: 3px; }
+  h2 { margin-right: 0; }
+}

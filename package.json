@@ -1,0 +1,19 @@
+{
+  "name": "pkistudio-family-browser",
+  "private": true,
+  "description": "Build, test and release the six PKI Studio browser tools",
+  "engines": { "node": ">=24" },
+  "scripts": {
+    "bootstrap": "python3 -m family bootstrap",
+    "build": "python3 -m family build",
+    "test": "python3 -m family test",
+    "verify": "python3 -m family verify",
+    "rehearse": "python3 -m family rehearse",
+    "status": "python3 -m family status",
+    "portal": "python3 -m family portal",
+    "plan": "python3 -m family plan",
+    "access": "python3 -m family access",
+    "release": "python3 -m family release",
+    "test:hub": "python3 -m unittest discover -s tests -v"
+  }
+}

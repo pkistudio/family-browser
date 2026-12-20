@@ -1,0 +1,79 @@
+name: Portal
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+concurrency:
+  group: family-portal
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Read public release metadata
+    if: github.repository == 'pkistudio/family-browser' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      digest: ${{ steps.digest.outputs.digest }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests
+      - name: Render the six-product portal
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -m family portal
+      - name: Record exact public files
+        id: digest
+        working-directory: out/portal
+        run: |
+          test "$(find . -type f | wc -l)" -eq 4
+          digest=$(sha256sum index.html family.css mark.svg status.json | sha256sum | cut -d' ' -f1)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: out/portal
+
+  deploy:
+    name: Deploy and verify the public files
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy GitHub Pages
+        id: publish
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
+      - name: Compare all deployed bytes
+        env:
+          EXPECTED: ${{ needs.build.outputs.digest }}
+          URL: ${{ steps.publish.outputs.page_url }}
+        run: |
+          test "$URL" = "https://pkistudio.github.io/family-browser/"
+          for attempt in {1..15}; do
+            ok=true
+            for file in index.html family.css mark.svg status.json; do
+              curl --silent --show-error --fail --max-time 15 -o "$file" \
+                "$URL$file?run=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$attempt" || ok=false
+            done
+            if $ok; then
+              actual=$(sha256sum index.html family.css mark.svg status.json | sha256sum | cut -d' ' -f1)
+              if [[ "$EXPECTED" == "$actual" ]]; then
+                echo "Verified $URL at $GITHUB_SHA, SHA-256 $actual" | tee -a "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
+            fi
+            sleep 8
+          done
+          echo "::error::The deployed files differ from the generated portal."
+          exit 1
