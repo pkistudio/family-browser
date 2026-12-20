@@ -148,6 +148,8 @@ class Controls(unittest.TestCase):
             self.assertIn("&lt;script&gt;", html)
             self.assertNotIn("<script", html)
             self.assertEqual(html.count("<article"), 6)
+            self.assertIn('aria-label="依存関係の比較表" tabindex="0"', html)
+            self.assertEqual(html.count('>Pages<span class="sr">'), 6)
             for p in PRODUCTS:
                 self.assertIn(f'href="{p.app}"', html)
                 self.assertIn(f'href="{p.web}/releases/tag/0.2.1"', html)
